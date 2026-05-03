@@ -1036,7 +1036,11 @@
 
     <script>
         // ============ STATE ============
-        const BASE_URL = 'https://api.devin.ai/v1';
+        // Use relative /api/ path when served from the backend (proxy mode)
+        // Falls back to direct API if opened as a standalone file
+        const BASE_URL = window.location.protocol === 'file:'
+            ? 'https://api.devin.ai/v1'
+            : '/api';
         let pendingTags = [];
         let selectedFile = null;
 
