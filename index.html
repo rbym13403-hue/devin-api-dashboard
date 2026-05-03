@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Devin API Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2236;
+            --bg-input: #0f1629;
+            --border: #2a3654;
+            --border-focus: #6366f1;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --success: #22c55e;
+            --success-bg: rgba(34, 197, 94, 0.1);
+            --error: #ef4444;
+            --error-bg: rgba(239, 68, 68, 0.1);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --info: #3b82f6;
+            --info-bg: rgba(59, 130, 246, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(59, 130, 246, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Header */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+        }
+
+        .header-inner {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .logo-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent-hover));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .api-key-section {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .api-key-input {
+            width: 320px;
+            padding: 0.5rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .api-key-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: background 0.3s;
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+        }
+
+        /* Layout */
+        .app-layout {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--bg-secondary);
+            padding: 0.4rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 2px 10px var(--accent-glow);
+        }
+
+        .tab-icon {
+            font-size: 1.1rem;
+        }
+
+        /* Panel */
+        .panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title .icon {
+            font-size: 1.2rem;
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.4rem;
+        }
+
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            padding: 0.65rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .form-input::placeholder, .form-textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .form-input.ltr {
+            direction: ltr;
+            text-align: left;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .form-select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: left 12px center;
+            padding-left: 2rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.65rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: white;
+            box-shadow: 0 2px 10px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            color: var(--text-primary);
+            border-color: var(--accent);
+        }
+
+        .btn-danger {
+            background: var(--error-bg);
+            color: var(--error);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+        }
+
+        /* Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .header-inner {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+            .api-key-input {
+                width: 100%;
+            }
+            .app-layout {
+                padding: 1rem;
+            }
+        }
+
+        /* Response/Output area */
+        .output-area {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.6;
+            direction: ltr;
+            text-align: left;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .output-area:empty::before {
+            content: 'النتائج ستظهر هنا...';
+            color: var(--text-muted);
+            font-family: 'Cairo', sans-serif;
+            direction: rtl;
+        }
+
+        /* Status badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-success { background: var(--success-bg); color: var(--success); }
+        .badge-error { background: var(--error-bg); color: var(--error); }
+        .badge-warning { background: var(--warning-bg); color: var(--warning); }
+        .badge-info { background: var(--info-bg); color: var(--info); }
+
+        /* Tags */
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.3rem 0.7rem;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--accent-hover);
+        }
+
+        .tag .remove-tag {
+            cursor: pointer;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .tag .remove-tag:hover {
+            opacity: 1;
+        }
+
+        /* Chat */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px 12px 0 0;
+            direction: ltr;
+        }
+
+        .chat-message {
+            margin-bottom: 0.75rem;
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            max-width: 80%;
+            line-height: 1.5;
+            font-size: 0.9rem;
+        }
+
+        .chat-message.user {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-message.assistant {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-message .msg-time {
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.6);
+            margin-top: 0.3rem;
+            display: block;
+        }
+
+        .chat-message.assistant .msg-time {
+            color: var(--text-muted);
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 0;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-top: none;
+            border-radius: 0 0 0 12px;
+            color: var(--text-primary);
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            direction: ltr;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--border-focus);
+        }
+
+        .chat-send-btn {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            border: none;
+            border-radius: 0 0 12px 0;
+            color: white;
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .chat-send-btn:hover { opacity: 0.9; }
+        .chat-send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Session list */
+        .session-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .session-item:hover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .session-item .session-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--accent-hover);
+            direction: ltr;
+        }
+
+        .session-item .session-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .session-item .session-status {
+            font-size: 0.8rem;
+        }
+
+        /* File upload */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--bg-input);
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .upload-zone .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-zone .upload-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .upload-zone .upload-hint {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-top: 0.3rem;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            padding: 0.75rem 1.25rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            animation: slideDown 0.3s ease, fadeOut 0.3s ease 3s forwards;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            direction: rtl;
+        }
+
+        .toast-success { background: var(--success); color: white; }
+        .toast-error { background: var(--error); color: white; }
+        .toast-info { background: var(--info); color: white; }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+
+        /* Checkbox / toggle */
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toggle {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            appearance: none;
+            background: var(--border);
+            border-radius: 11px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle:checked {
+            background: var(--accent);
+        }
+
+        .toggle::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle:checked::before {
+            transform: translateX(-18px);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* Quick stats */
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Helper */
+        .helper-text {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .flex-between {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .gap-1 { gap: 0.5rem; }
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+
+        /* Copy button */
+        .copy-btn {
+            padding: 0.2rem 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: var(--accent-hover);
+            border-color: var(--accent);
+        }
+
+        /* Advanced options collapsible */
+        .collapsible-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.5rem 0;
+            user-select: none;
+        }
+
+        .collapsible-header:hover {
+            color: var(--text-primary);
+        }
+
+        .collapsible-header .arrow {
+            transition: transform 0.2s;
+            font-size: 0.7rem;
+        }
+
+        .collapsible-header.open .arrow {
+            transform: rotate(90deg);
+        }
+
+        .collapsible-body {
+            display: none;
+            padding-top: 0.5rem;
+        }
+
+        .collapsible-body.open {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">D</div>
+                <span class="logo-text">Devin API Dashboard</span>
+            </div>
+            <div class="api-key-section">
+                <label class="form-label" style="margin-bottom:0; white-space:nowrap;">API Key</label>
+                <input type="password" id="apiKey" class="api-key-input" placeholder="apk_user_..." />
+                <div class="status-dot" id="statusDot" title="حالة الاتصال"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="app-layout">
+        <!-- Tabs -->
+        <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="create" role="tab">
+                <span class="tab-icon">🚀</span> إنشاء جلسة
+            </button>
+            <button class="tab" data-tab="chat" role="tab">
+                <span class="tab-icon">💬</span> إرسال رسالة
+            </button>
+            <button class="tab" data-tab="details" role="tab">
+                <span class="tab-icon">📋</span> تفاصيل الجلسة
+            </button>
+            <button class="tab" data-tab="upload" role="tab">
+                <span class="tab-icon">📎</span> رفع ملف
+            </button>
+            <button class="tab" data-tab="tags" role="tab">
+                <span class="tab-icon">🏷️</span> التاجز
+            </button>
+        </div>
+
+        <!-- ==================== CREATE SESSION ==================== -->
+        <div class="panel active" id="panel-create">
+            <div class="card">
+                <div class="card-title"><span class="icon">🚀</span> إنشاء جلسة جديدة</div>
+                <div class="form-group">
+                    <label class="form-label">عنوان الجلسة (اختياري)</label>
+                    <input type="text" id="sessionTitle" class="form-input" placeholder="مثال: Fix login bug" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">الأمر / Prompt *</label>
+                    <textarea id="sessionPrompt" class="form-textarea" placeholder="اكتب المهمة البرمجية هنا...&#10;مثال: Fix the authentication bug in the login page"></textarea>
+                </div>
+
+                <!-- Advanced Options -->
+                <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                    <span class="arrow">▶</span> خيارات متقدمة
+                </div>
+                <div class="collapsible-body">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Playbook ID (اختياري)</label>
+                            <input type="text" id="playbookId" class="form-input ltr" placeholder="playbook-xxx" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Snapshot ID (اختياري)</label>
+                            <input type="text" id="snapshotId" class="form-input ltr" placeholder="snapshot-xxx" />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">الحد الأقصى ACU</label>
+                            <input type="number" id="maxAcu" class="form-input ltr" value="1" min="1" />
+                        </div>
+                        <div class="form-group">
+                            <div class="toggle-group" style="margin-top: 1.5rem;">
+                                <input type="checkbox" id="idempotent" class="toggle" />
+                                <label for="idempotent" class="form-label" style="margin-bottom:0;">Idempotent</label>
+                            </div>
+                            <div class="toggle-group mt-1">
+                                <input type="checkbox" id="unlisted" class="toggle" />
+                                <label for="unlisted" class="form-label" style="margin-bottom:0;">Unlisted</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Knowledge IDs (مفصولة بفواصل)</label>
+                        <input type="text" id="knowledgeIds" class="form-input ltr" placeholder="note-abc123, note-def456" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tags (مفصولة بفواصل)</label>
+                        <input type="text" id="createTags" class="form-input ltr" placeholder="bug-fix, frontend, urgent" />
+                    </div>
+                </div>
+
+                <button class="btn btn-primary mt-2" onclick="createSession()">
+                    <span id="createSpinner" style="display:none"><span class="spinner"></span></span>
+                    إنشاء الجلسة
+                </button>
+
+                <div class="output-area mt-2" id="createOutput"></div>
+            </div>
+        </div>
+
+        <!-- ==================== CHAT / SEND MESSAGE ==================== -->
+        <div class="panel" id="panel-chat">
+            <div class="card">
+                <div class="card-title"><span class="icon">💬</span> إرسال رسالة للجلسة</div>
+                <div class="form-group">
+                    <label class="form-label">Session ID *</label>
+                    <div style="display:flex; gap:0.5rem;">
+                        <input type="text" id="chatSessionId" class="form-input ltr" placeholder="session-id" />
+                        <button class="btn btn-secondary btn-sm" onclick="loadSessionChat()" title="تحميل الرسائل">🔄</button>
+                    </div>
+                </div>
+                <div class="chat-container">
+                    <div class="chat-messages" id="chatMessages">
+                        <div style="text-align:center; color:var(--text-muted); padding:2rem; font-family:'Cairo',sans-serif; direction:rtl;">
+                            أدخل Session ID وابدأ المحادثة
+                        </div>
+                    </div>
+                    <div class="chat-input-row">
+                        <input type="text" id="chatInput" class="chat-input" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter')sendMessage()" />
+                        <button class="chat-send-btn" onclick="sendMessage()" id="sendBtn">
+                            <span id="sendSpinner" style="display:none"><span class="spinner"></span></span>
+                            إرسال ➤
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SESSION DETAILS ==================== -->
+        <div class="panel" id="panel-details">
+            <div class="card">
+                <div class="card-title"><span class="icon">📋</span> تفاصيل الجلسة</div>
+                <div class="form-group">
+                    <label class="form-label">Session ID *</label>
+                    <div style="display:flex; gap:0.5rem;">
+                        <input type="text" id="detailSessionId" class="form-input ltr" placeholder="session-id" />
+                        <button class="btn btn-primary" onclick="getSessionDetails()">
+                            <span id="detailSpinner" style="display:none"><span class="spinner"></span></span>
+                            استعلام
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sessionDetailsContainer" style="display:none;">
+                <!-- Stats -->
+                <div class="grid-3 mt-1" id="sessionStats"></div>
+
+                <!-- Info Card -->
+                <div class="card mt-2">
+                    <div class="flex-between">
+                        <div class="card-title"><span class="icon">📊</span> معلومات الجلسة</div>
+                        <button class="copy-btn" onclick="copyJSON()">نسخ JSON</button>
+                    </div>
+                    <div class="output-area" id="detailOutput"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== FILE UPLOAD ==================== -->
+        <div class="panel" id="panel-upload">
+            <div class="card">
+                <div class="card-title"><span class="icon">📎</span> رفع ملف</div>
+                <div class="upload-zone" id="uploadZone"
+                     onclick="document.getElementById('fileInput').click()"
+                     ondragover="event.preventDefault(); this.classList.add('dragover')"
+                     ondragleave="this.classList.remove('dragover')"
+                     ondrop="handleDrop(event)">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">اضغط هنا أو اسحب الملف</div>
+                    <div class="upload-hint">جميع أنواع الملفات مدعومة</div>
+                </div>
+                <input type="file" id="fileInput" style="display:none" onchange="handleFileSelect(event)" />
+
+                <div id="selectedFile" style="display:none; margin-top:1rem;">
+                    <div class="flex-between">
+                        <span id="fileName" style="font-weight:600;"></span>
+                        <span id="fileSize" style="color:var(--text-muted); font-size:0.8rem;"></span>
+                    </div>
+                    <button class="btn btn-primary mt-1" onclick="uploadFile()">
+                        <span id="uploadSpinner" style="display:none"><span class="spinner"></span></span>
+                        رفع الملف
+                    </button>
+                </div>
+
+                <div class="output-area mt-2" id="uploadOutput"></div>
+            </div>
+        </div>
+
+        <!-- ==================== TAGS ==================== -->
+        <div class="panel" id="panel-tags">
+            <div class="card">
+                <div class="card-title"><span class="icon">🏷️</span> تحديث تاجز الجلسة</div>
+                <div class="form-group">
+                    <label class="form-label">Session ID *</label>
+                    <div style="display:flex; gap:0.5rem;">
+                        <input type="text" id="tagSessionId" class="form-input ltr" placeholder="session-id" />
+                        <button class="btn btn-secondary btn-sm" onclick="loadCurrentTags()" title="تحميل التاجز الحالية">🔄</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">التاجز الحالية</label>
+                    <div class="tags-container" id="currentTags">
+                        <span style="color:var(--text-muted); font-size:0.85rem;">لا توجد تاجز</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">إضافة تاجز جديدة</label>
+                    <div style="display:flex; gap:0.5rem;">
+                        <input type="text" id="newTag" class="form-input ltr" placeholder="اكتب تاج واضغط Enter" onkeydown="if(event.key==='Enter'){addTagToList(); event.preventDefault();}" />
+                        <button class="btn btn-secondary btn-sm" onclick="addTagToList()">+</button>
+                    </div>
+                </div>
+                <div class="tags-container mb-1" id="newTagsList"></div>
+                <button class="btn btn-primary mt-1" onclick="updateTags()">
+                    <span id="tagSpinner" style="display:none"><span class="spinner"></span></span>
+                    تحديث التاجز
+                </button>
+                <div class="output-area mt-2" id="tagOutput"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ============ STATE ============
+        // Use relative /api/ path when served from the backend (proxy mode)
+        // Falls back to direct API if opened as a standalone file
+        const BASE_URL = window.location.protocol === 'file:'
+            ? 'https://api.devin.ai/v1'
+            : '/api';
+        let pendingTags = [];
+        let selectedFile = null;
+
+        // ============ HELPERS ============
+        function getApiKey() {
+            return document.getElementById('apiKey').value.trim();
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        function setLoading(spinnerId, loading) {
+            const s = document.getElementById(spinnerId);
+            if (s) s.style.display = loading ? 'inline-block' : 'none';
+        }
+
+        function formatJSON(data) {
+            return JSON.stringify(data, null, 2);
+        }
+
+        function updateStatusDot() {
+            const dot = document.getElementById('statusDot');
+            dot.classList.toggle('connected', getApiKey().length > 10);
+        }
+
+        document.getElementById('apiKey').addEventListener('input', updateStatusDot);
+
+        async function apiCall(method, endpoint, body = null, isFormData = false) {
+            const key = getApiKey();
+            if (!key) {
+                showToast('من فضلك أدخل الـ API Key', 'error');
+                throw new Error('No API key');
+            }
+
+            const headers = {
+                'Authorization': `Bearer ${key}`,
+            };
+
+            const opts = { method, headers };
+
+            if (body && !isFormData) {
+                headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            } else if (body && isFormData) {
+                opts.body = body; // FormData sets its own content-type
+            }
+
+            const res = await fetch(`${BASE_URL}${endpoint}`, opts);
+
+            // Try to parse response
+            const text = await res.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = text;
+            }
+
+            if (!res.ok) {
+                throw { status: res.status, data };
+            }
+
+            return data;
+        }
+
+        // ============ TABS ============
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+            });
+        });
+
+        // ============ COLLAPSIBLE ============
+        function toggleCollapsible(header) {
+            header.classList.toggle('open');
+            header.nextElementSibling.classList.toggle('open');
+        }
+
+        // ============ CREATE SESSION ============
+        async function createSession() {
+            const prompt = document.getElementById('sessionPrompt').value.trim();
+            if (!prompt) {
+                showToast('من فضلك اكتب الأمر / Prompt', 'error');
+                return;
+            }
+
+            setLoading('createSpinner', true);
+
+            const body = { prompt };
+
+            const title = document.getElementById('sessionTitle').value.trim();
+            if (title) body.title = title;
+
+            const playbookId = document.getElementById('playbookId').value.trim();
+            if (playbookId) body.playbook_id = playbookId;
+
+            const snapshotId = document.getElementById('snapshotId').value.trim();
+            if (snapshotId) body.snapshot_id = snapshotId;
+
+            const maxAcu = parseInt(document.getElementById('maxAcu').value);
+            if (maxAcu > 0) body.max_acu_limit = maxAcu;
+
+            body.idempotent = document.getElementById('idempotent').checked;
+            body.unlisted = document.getElementById('unlisted').checked;
+
+            const knowledgeIds = document.getElementById('knowledgeIds').value.trim();
+            if (knowledgeIds) body.knowledge_ids = knowledgeIds.split(',').map(s => s.trim()).filter(Boolean);
+
+            const tags = document.getElementById('createTags').value.trim();
+            if (tags) body.tags = tags.split(',').map(s => s.trim()).filter(Boolean);
+
+            try {
+                const data = await apiCall('POST', '/sessions', body);
+                document.getElementById('createOutput').textContent = formatJSON(data);
+                showToast('تم إنشاء الجلسة بنجاح!', 'success');
+
+                // Auto-fill session ID in other tabs
+                if (data.session_id) {
+                    document.getElementById('chatSessionId').value = data.session_id;
+                    document.getElementById('detailSessionId').value = data.session_id;
+                    document.getElementById('tagSessionId').value = data.session_id;
+                }
+            } catch (err) {
+                document.getElementById('createOutput').textContent = formatJSON(err.data || err.message);
+                showToast('فشل إنشاء الجلسة', 'error');
+            } finally {
+                setLoading('createSpinner', false);
+            }
+        }
+
+        // ============ CHAT / SEND MESSAGE ============
+        async function loadSessionChat() {
+            const sessionId = document.getElementById('chatSessionId').value.trim();
+            if (!sessionId) {
+                showToast('من فضلك أدخل Session ID', 'error');
+                return;
+            }
+
+            try {
+                const data = await apiCall('GET', `/sessions/${sessionId}`);
+                const container = document.getElementById('chatMessages');
+                container.innerHTML = '';
+
+                if (data.messages && data.messages.length > 0) {
+                    data.messages.forEach(msg => {
+                        const div = document.createElement('div');
+                        const role = (msg.role || '').toLowerCase();
+                        div.className = `chat-message ${role === 'user' ? 'user' : 'assistant'}`;
+                        div.innerHTML = `
+                            <div>${escapeHtml(msg.message || msg.content || JSON.stringify(msg))}</div>
+                            <span class="msg-time">${role}</span>
+                        `;
+                        container.appendChild(div);
+                    });
+                    container.scrollTop = container.scrollHeight;
+                } else {
+                    container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:2rem; font-family:Cairo,sans-serif; direction:rtl;">لا توجد رسائل بعد</div>';
+                }
+            } catch (err) {
+                showToast('فشل تحميل الرسائل', 'error');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function sendMessage() {
+            const sessionId = document.getElementById('chatSessionId').value.trim();
+            const message = document.getElementById('chatInput').value.trim();
+
+            if (!sessionId) { showToast('من فضلك أدخل Session ID', 'error'); return; }
+            if (!message) { showToast('من فضلك اكتب رسالة', 'error'); return; }
+
+            setLoading('sendSpinner', true);
+            document.getElementById('sendBtn').disabled = true;
+
+            // Add user message to chat
+            const container = document.getElementById('chatMessages');
+            // Remove placeholder if present
+            const placeholder = container.querySelector('div[style*="text-align:center"]');
+            if (placeholder) placeholder.remove();
+
+            const userDiv = document.createElement('div');
+            userDiv.className = 'chat-message user';
+            userDiv.innerHTML = `<div>${escapeHtml(message)}</div><span class="msg-time">أنت</span>`;
+            container.appendChild(userDiv);
+            container.scrollTop = container.scrollHeight;
+            document.getElementById('chatInput').value = '';
+
+            try {
+                const data = await apiCall('POST', `/sessions/${sessionId}/message`, { message });
+                showToast('تم إرسال الرسالة', 'success');
+            } catch (err) {
+                showToast('فشل إرسال الرسالة: ' + (err.data?.detail || ''), 'error');
+            } finally {
+                setLoading('sendSpinner', false);
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        // ============ SESSION DETAILS ============
+        async function getSessionDetails() {
+            const sessionId = document.getElementById('detailSessionId').value.trim();
+            if (!sessionId) { showToast('من فضلك أدخل Session ID', 'error'); return; }
+
+            setLoading('detailSpinner', true);
+
+            try {
+                const data = await apiCall('GET', `/sessions/${sessionId}`);
+                document.getElementById('sessionDetailsContainer').style.display = 'block';
+
+                // Stats
+                const statsHtml = `
+                    <div class="stat-card">
+                        <div class="stat-value">${getStatusEmoji(data.status_enum || data.status)}</div>
+                        <div class="stat-label">الحالة: ${data.status_enum || data.status || 'غير معروف'}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${data.messages ? data.messages.length : 0}</div>
+                        <div class="stat-label">عدد الرسائل</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${data.tags ? data.tags.length : 0}</div>
+                        <div class="stat-label">عدد التاجز</div>
+                    </div>
+                `;
+                document.getElementById('sessionStats').innerHTML = statsHtml;
+
+                // Full JSON
+                document.getElementById('detailOutput').textContent = formatJSON(data);
+
+                // Auto-fill tag session ID
+                document.getElementById('tagSessionId').value = sessionId;
+
+                showToast('تم تحميل التفاصيل', 'success');
+            } catch (err) {
+                document.getElementById('detailOutput').textContent = formatJSON(err.data || err.message);
+                showToast('فشل تحميل التفاصيل', 'error');
+            } finally {
+                setLoading('detailSpinner', false);
+            }
+        }
+
+        function getStatusEmoji(status) {
+            const map = {
+                'working': '⚙️',
+                'completed': '✅',
+                'stopped': '⏹️',
+                'failed': '❌',
+                'blocked': '🔒',
+            };
+            return map[status] || '❓';
+        }
+
+        function copyJSON() {
+            const text = document.getElementById('detailOutput').textContent;
+            navigator.clipboard.writeText(text).then(() => showToast('تم النسخ!', 'success'));
+        }
+
+        // ============ FILE UPLOAD ============
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) showSelectedFile(file);
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            document.getElementById('uploadZone').classList.remove('dragover');
+            const file = event.dataTransfer.files[0];
+            if (file) showSelectedFile(file);
+        }
+
+        function showSelectedFile(file) {
+            selectedFile = file;
+            document.getElementById('selectedFile').style.display = 'block';
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatSize(file.size);
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        async function uploadFile() {
+            if (!selectedFile) { showToast('من فضلك اختر ملف', 'error'); return; }
+
+            setLoading('uploadSpinner', true);
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const data = await apiCall('POST', '/attachments', formData, true);
+                document.getElementById('uploadOutput').textContent =
+                    typeof data === 'string' ? data : formatJSON(data);
+                showToast('تم رفع الملف بنجاح!', 'success');
+            } catch (err) {
+                document.getElementById('uploadOutput').textContent = formatJSON(err.data || err.message);
+                showToast('فشل رفع الملف', 'error');
+            } finally {
+                setLoading('uploadSpinner', false);
+            }
+        }
+
+        // ============ TAGS ============
+        function addTagToList() {
+            const input = document.getElementById('newTag');
+            const tag = input.value.trim();
+            if (!tag) return;
+            if (pendingTags.includes(tag)) { showToast('التاج موجود بالفعل', 'warning'); return; }
+
+            pendingTags.push(tag);
+            input.value = '';
+            renderPendingTags();
+        }
+
+        function removeFromPending(tag) {
+            pendingTags = pendingTags.filter(t => t !== tag);
+            renderPendingTags();
+        }
+
+        function renderPendingTags() {
+            const container = document.getElementById('newTagsList');
+            container.innerHTML = pendingTags.map(t => `
+                <span class="tag">
+                    ${escapeHtml(t)}
+                    <span class="remove-tag" onclick="removeFromPending('${t.replace(/'/g, "\\'")}')">×</span>
+                </span>
+            `).join('');
+        }
+
+        async function loadCurrentTags() {
+            const sessionId = document.getElementById('tagSessionId').value.trim();
+            if (!sessionId) { showToast('من فضلك أدخل Session ID', 'error'); return; }
+
+            try {
+                const data = await apiCall('GET', `/sessions/${sessionId}`);
+                const container = document.getElementById('currentTags');
+                if (data.tags && data.tags.length > 0) {
+                    container.innerHTML = data.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+                    // Pre-populate pending tags
+                    pendingTags = [...data.tags];
+                    renderPendingTags();
+                } else {
+                    container.innerHTML = '<span style="color:var(--text-muted); font-size:0.85rem;">لا توجد تاجز</span>';
+                }
+                showToast('تم تحميل التاجز', 'success');
+            } catch (err) {
+                showToast('فشل تحميل التاجز', 'error');
+            }
+        }
+
+        async function updateTags() {
+            const sessionId = document.getElementById('tagSessionId').value.trim();
+            if (!sessionId) { showToast('من فضلك أدخل Session ID', 'error'); return; }
+            if (pendingTags.length === 0) { showToast('من فضلك أضف تاجز', 'error'); return; }
+
+            setLoading('tagSpinner', true);
+
+            try {
+                const data = await apiCall('PUT', `/sessions/${sessionId}/tags`, { tags: pendingTags });
+                document.getElementById('tagOutput').textContent = formatJSON(data);
+                showToast('تم تحديث التاجز بنجاح!', 'success');
+            } catch (err) {
+                document.getElementById('tagOutput').textContent = formatJSON(err.data || err.message);
+                showToast('فشل تحديث التاجز', 'error');
+            } finally {
+                setLoading('tagSpinner', false);
+            }
+        }
+
+        // ============ KEYBOARD SHORTCUTS ============
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                const num = parseInt(e.key);
+                if (num >= 1 && num <= 5) {
+                    e.preventDefault();
+                    const tabs = document.querySelectorAll('.tab');
+                    if (tabs[num - 1]) tabs[num - 1].click();
+                }
+            }
+        });
+
+        // ============ INIT ============
+        updateStatusDot();
+    </script>
+</body>
+</html>
